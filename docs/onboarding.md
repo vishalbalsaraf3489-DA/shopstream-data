@@ -6,7 +6,7 @@ Follow these steps to set up the project locally. Expect about 15 minutes.
 - Python <3.x> (`python --version`)
 - Git (`git --version`)
 - GitHub account with access to this repo
-- OS used: <Windows 11 / macOS / Ubuntu>
+- OS used: <Windows 11 / Ubuntu>
 
 ## Setup steps
 1. Clone the repo
