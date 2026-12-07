@@ -58,3 +58,25 @@ Follow these steps to set up the ShopStream data project locally. Expect about 2
 - [ ] `git check-ignore .venv` prints `.venv`
 - [ ] `docker run hello-world` prints "Hello from Docker!"
 - [ ] `duckdb --version` prints a version
+
+8. Start the database
+   - Copy the example env file and set your own password (Windows PowerShell):
+     copy .env.example .env
+   - Open `.env` and replace `your_user` and `your_password` with values you choose.
+     `.env` is git-ignored; never commit it.
+   - Start Postgres in the background:
+     docker compose up -d
+   - Check it is running:
+     docker compose ps
+   Expected output: `shopstream-postgres` with status `running` (or `Up`)
+9. Connect to the database
+     docker exec -it shopstream-postgres psql -U <your_user> -d shopstream
+   Expected output: a `shopstream=#` prompt. Type `\l` to list databases, `\q` to quit.
+10. Stop the database
+   - Keep your data:   docker compose down
+   - Wipe everything:  docker compose down -v   (deletes the volume and all tables)
+
+| `docker compose up` fails: "port 5432 is already allocated" | Another Postgres is already running on your PC | Stop it, or change the port mapping to "5433:5432" in docker-compose.yml |
+| Login fails after changing the password in `.env` | Postgres only reads the password the first time the volume is created | `docker compose down -v`, then `docker compose up -d` (this deletes your data) |
+
+- [ ] `docker compose ps` shows `shopstream-postgres` running
