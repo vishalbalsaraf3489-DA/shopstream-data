@@ -1,2 +1,5 @@
 duckdb==2.0.1
 ruff==0.17.6
+psycopg==3.3.10
+psycopg-binary==3.3.10
+python-dotenv==1.2.4
