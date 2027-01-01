@@ -1,0 +1,7 @@
+line-length = 100
+target-version = "py312"
+
+[lint]
+extend-select = ["I", "B", "UP"]
+# parse_event raises ValueError for every contract breach, wrong types included.
+ignore = ["TRY004"]

@@ -40,19 +40,20 @@ Follow these steps to set up the ShopStream data project locally. Expect about 3
 8. Start the database
    - Copy the example env file and set your own password (Windows PowerShell):
      copy .env.example .env
-   - Open `.env` and replace `your_user` and `your_password` with values you choose.
+   - Open `.env` and replace every `your_...` value with your own.
+     The MinIO password needs at least 8 characters.
      `.env` is git-ignored; never commit it.
-   - Start Postgres in the background:
-     docker compose up -d
+   - Start PostgreSQL, MinIO and Redpanda in the background:
+     docker compose up -d --wait
    - Check it is running:
      docker compose ps
-   Expected output: `shopstream-postgres` with status `running` (or `Up`)
+   Expected output: `shopstream-postgres`, `shopstream-minio` and `shopstream-redpanda`, all `healthy`
 9. Connect to the database
      docker exec -it shopstream-postgres psql -U <your_user> -d shopstream
    Expected output: a `shopstream=#` prompt. Type `\l` to list databases, `\q` to quit.
 10. Stop the database
    - Keep your data:   docker compose down
-   - Wipe everything:  docker compose down -v   (deletes the volume and all tables)
+   - Wipe everything:  docker compose down -v   (deletes all volumes: tables, lake files and events)
 11. Get the source data
    ShopStream's order history comes from the public Brazilian E-Commerce dataset on Kaggle
    (https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce): 9 CSVs, about 100k orders.
@@ -74,6 +75,8 @@ Follow these steps to set up the ShopStream data project locally. Expect about 3
    - Check Git ignores them:
      git check-ignore -v data\raw\olist\olist_orders_dataset.csv
    Expected output: the `.gitignore` line that matches (`data/`)
+12. Run the pipeline and open the dashboard
+   Follow "Run the pipeline" in the README.
 
 ## Workflow
 - `main` is protected, so every change needs a pull request.
@@ -89,7 +92,7 @@ Follow these steps to set up the ShopStream data project locally. Expect about 3
 | Push to main rejected | Branch protection is on (expected) | Push to a branch and open a PR |
 | `docker run hello-world` fails ("cannot connect to the Docker daemon") | Docker Desktop not running | Start Docker Desktop and wait until it shows "Engine running" |
 | `duckdb` not recognized after install | PATH not refreshed | Close and reopen the terminal |
-| `docker compose up` fails: "port 5432 is already allocated" | Another Postgres is already running on your PC | Stop it, or change the port mapping to "5433:5432" in docker-compose.yml |
+| `docker compose up` fails: "port 5432 is already allocated" | Another Postgres is already running on your PC | Stop it, or set `POSTGRES_PORT=5433` in `.env` |
 | Login fails after changing the password in `.env` | Postgres only reads the password the first time the volume is created | `docker compose down -v`, then `docker compose up -d` (this deletes your data) |
 | `kaggle` fails: "Could not find kaggle.json" | Token not in the expected folder | Move it to C:\Users\<your-windows-name>\.kaggle\kaggle.json |
 | CSVs show up in `git status` | `data/` missing from .gitignore | Add `data/` to .gitignore; if already tracked: git rm -r --cached data |
@@ -100,5 +103,6 @@ Follow these steps to set up the ShopStream data project locally. Expect about 3
 - [ ] `git check-ignore .venv` prints `.venv`
 - [ ] `docker run hello-world` prints "Hello from Docker!"
 - [ ] `duckdb --version` prints a version
-- [ ] `docker compose ps` shows `shopstream-postgres` running
+- [ ] `docker compose ps` shows three healthy services
+- [ ] `pytest` passes
 - [ ] `data\raw\olist\` has all 9 CSVs and `git status` lists none of them

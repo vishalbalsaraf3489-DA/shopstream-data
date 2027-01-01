@@ -1,0 +1,10 @@
+# What the scheduled pipeline needs. Also installed in the Airflow image.
+duckdb==2.0.1
+psycopg==3.3.10
+psycopg-binary==3.3.10
+python-dotenv==1.2.4
+confluent-kafka==2.16.2
+minio==7.2.20
+pyarrow==26.0.1
+dbt-core==1.12.8
+dbt-duckdb==1.12.0

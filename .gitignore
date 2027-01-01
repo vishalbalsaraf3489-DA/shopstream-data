@@ -229,3 +229,12 @@ __marimo__/
 .env
 data/
 *.duckdb
+
+# Personal notes and guides. docs/onboarding.md was already tracked, so Git still follows it.
+docs/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

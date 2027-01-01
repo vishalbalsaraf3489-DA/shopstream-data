@@ -1,0 +1,39 @@
+version: 2
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - {name: order_id, data_tests: [unique, not_null]}
+      - {name: customer_unique_id, data_tests: [not_null]}
+      - name: revenue
+        description: Item value plus freight in BRL. Zero for canceled and unavailable orders.
+        data_tests: [not_null]
+      - name: is_late
+        description: Delivered after the estimated date. Null unless delivered with a delivery date.
+  - name: fct_order_items
+    description: One row per order line.
+    columns:
+      - {name: order_item_key, data_tests: [unique, not_null]}
+  - name: fct_sessions
+    description: One row per website session.
+    columns:
+      - {name: session_id, data_tests: [unique, not_null]}
+      - name: order_id
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_orders'), field: order_id}}
+  - name: dim_customers
+    description: One row per person, with their latest address.
+    columns:
+      - {name: customer_unique_id, data_tests: [unique, not_null]}
+  - name: mart_daily_revenue
+    description: Revenue per purchase date.
+    columns:
+      - {name: order_date, data_tests: [unique, not_null]}
+  - name: mart_category_revenue
+    description: Item revenue per month and product category, without freight.
+  - name: mart_delivery_performance
+    description: Delivery speed, lateness and review totals per month and state.
+  - name: mart_channel_performance
+    description: Session funnel and revenue per day, channel and device.
+  - name: mart_customer_cohorts
+    description: Repeat purchases per first-order month.

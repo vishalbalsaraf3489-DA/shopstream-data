@@ -1,0 +1,16 @@
+name: shopstream
+version: "1.0.0"
+profile: shopstream
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  shopstream:
+    +materialized: table
+    staging:
+      +schema: staging
+    marts:
+      +schema: marts

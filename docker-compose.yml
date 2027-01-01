@@ -1,12 +1,100 @@
+# Every port is bound to 127.0.0.1, so nothing is reachable from the network.
 services:
   postgres:
     image: postgres:16
     container_name: shopstream-postgres
-    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 12
+
+  minio:
+    # MinIO no longer publishes public images, so this is Chainguard's build (2026-12-21).
+    image: cgr.dev/chainguard/minio@sha256:08a1e736f8d668f69ba57cd71c9b7fe10796ae4a33829f7b7af7c2a1dfa4185d
+    user: "0"  # the image's default user cannot write to a new volume
+    container_name: shopstream-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - lakedata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 12
+
+  redpanda:
+    image: redpandadata/redpanda:v24.3.1
+    container_name: shopstream-redpanda
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:19092
+    ports:
+      - "127.0.0.1:19092:19092"
+    volumes:
+      - eventdata:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      retries: 20
+
+  # Optional: docker compose --profile airflow up -d --build
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    container_name: shopstream-airflow
+    profiles: [airflow]
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # No login screen. Acceptable only because the port is bound to 127.0.0.1.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ENDPOINT: minio:9000
+      LAKE_BUCKET: ${LAKE_BUCKET:-shopstream-lake}
+      KAFKA_BOOTSTRAP: redpanda:9092
+      WAREHOUSE_PATH: /opt/airflow/state/warehouse.duckdb
+      DBT_TARGET_PATH: /tmp/dbt-target
+      DBT_LOG_PATH: /tmp/dbt-logs
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/state/airflow.db
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./src:/opt/shopstream/src:ro
+      - ./dbt:/opt/shopstream/dbt:ro
+      - airflowstate:/opt/airflow/state
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      redpanda: {condition: service_healthy}
 
 volumes:
   pgdata:
+  lakedata:
+  eventdata:
+  airflowstate:
