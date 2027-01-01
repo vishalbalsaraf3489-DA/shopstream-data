@@ -1,0 +1,18 @@
+shopstream:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      # Relative to the project root, which is where dbt is run from.
+      path: "{{ env_var('WAREHOUSE_PATH', 'data/warehouse.duckdb') }}"
+      threads: 4
+      extensions: [httpfs]
+      secrets:
+        - type: s3
+          provider: config
+          key_id: "{{ env_var('MINIO_ROOT_USER') }}"
+          secret: "{{ env_var('MINIO_ROOT_PASSWORD') }}"
+          endpoint: "{{ env_var('MINIO_ENDPOINT', '127.0.0.1:9000') }}"
+          url_style: path
+          use_ssl: false
+          region: us-east-1
